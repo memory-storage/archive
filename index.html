@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>記憶保管庫</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&family=Noto+Serif+JP:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            lab: {
+              bg: '#F7F8FA',
+              surface: '#FFFFFF',
+              panel: '#ECEFF3',
+              border: '#D6DCE5',
+              borderDark: '#B8C2D1',
+              cobalt: '#1D4ED8',
+              cobaltHover: '#2563EB',
+              cobaltTint: 'rgba(29, 78, 216, 0.06)',
+              ink: '#111318',
+              charcoal: '#4A505C',
+              muted: '#8891A0',
+              paper: '#FBFBF9',
+              paperEdge: '#E8E6DF'
+            }
+          },
+          fontFamily: {
+            display: ['"Cinzel"', '"Cormorant Garamond"', 'serif'],
+            serifJp: ['"Noto Serif JP"', 'serif'],
+            sansJp: ['"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --cobalt: #1D4ED8;
+      --grid-line: rgba(184, 194, 209, 0.28);
+    }
+
+    body {
+      background-color: #F7F8FA;
+      color: #111318;
+      font-family: 'Noto Sans JP', sans-serif;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 36px 36px;
+      background-position: center top;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ECEFF3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #B8C2D1;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #1D4ED8;
+    }
+
+    .paper-sheet {
+      background-color: #FCFBF9;
+      background-image: radial-gradient(rgba(17, 19, 24, 0.03) 1px, transparent 0);
+      background-size: 16px 16px;
+      box-shadow:
+        0 1px 2px rgba(17, 19, 24, 0.04),
+        0 12px 32px -8px rgba(17, 19, 24, 0.08);
+    }
+
+    .metal-clip {
+      width: 14px;
+      height: 36px;
+      border: 1.5px solid #7C8594;
+      border-radius: 7px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(200,208,220,0.45));
+      box-shadow: 1px 2px 4px rgba(0,0,0,0.12);
+    }
+
+    .cobalt-pin {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #60A5FA, #1D4ED8 70%, #1E3A8A);
+      box-shadow: 0 3px 5px rgba(29, 78, 216, 0.3), inset 0 1px 1px rgba(255,255,255,0.65);
+    }
+
+    .corner-bracket {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: #1D4ED8;
+      opacity: 0;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .record-card:hover .corner-bracket {
+      opacity: 1;
+    }
+    .record-card:hover .cb-tl { top: -4px; left: -4px; }
+    .record-card:hover .cb-tr { top: -4px; right: -4px; }
+    .record-card:hover .cb-bl { bottom: -4px; left: -4px; }
+    .record-card:hover .cb-br { bottom: -4px; right: -4px; }
+
+    @keyframes scanline {
+      0% { transform: translateY(-100%); opacity: 0; }
+      40% { opacity: 0.45; }
+      100% { transform: translateY(350%); opacity: 0; }
+    }
+    .record-card:hover .card-scanner {
+      animation: scanline 1.6s ease-in-out infinite;
+    }
+
+    .loading-hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .archive-stamp {
+      border: 1.5px solid rgba(29, 78, 216, 0.55);
+      color: rgba(29, 78, 216, 0.8);
+      transform: rotate(-4deg);
+      letter-spacing: 0.14em;
+    }
+
+    @media (min-width: 1024px) {
+      .dossier-spine-left {
+        background-image: linear-gradient(to left, rgba(17, 19, 24, 0.045) 0%, rgba(17, 19, 24, 0.01) 4%, transparent 12%);
+      }
+      .dossier-spine-right {
+        background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 0%, rgba(17, 19, 24, 0.01) 4%, transparent 12%);
+      }
+    }
+
+    .vn-portrait {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease, opacity 0.28s ease;
+    }
+    .vn-portrait-active {
+      transform: translateY(-6px) scale(1.03);
+      filter: brightness(1.02) contrast(1.02);
+      opacity: 1;
+      z-index: 10;
+    }
+    .vn-portrait-dim {
+      transform: translateY(2px) scale(0.97);
+      filter: brightness(0.62) saturate(0.75);
+      opacity: 0.78;
+      z-index: 5;
+    }
+    .memory-fragment-chip:hover {
+      transform: translateY(-2px) rotate(0deg);
+      border-color: #1D4ED8;
+      background: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.14);
+    }
+    .memory-fragment-chip.is-active {
+      border-color: #1D4ED8;
+      background: rgba(29, 78, 216, 0.08);
+      box-shadow: 0 0 0 1px rgba(29, 78, 216, 0.25);
+    }
+  
+    .routine-everyday-card {
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+    }
+    .routine-everyday-card > div {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .routine-everyday-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: visible;
+      padding-right: 0;
+    }
+  </style>
+  <script>
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+  </script>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-lab-cobalt selection:text-white">
+
+  <!-- ① LOADING SCREEN -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-[#F9FAFB] flex flex-col justify-between p-6 sm:p-10 transition-all duration-700">
+    <div class="flex justify-between items-start font-mono text-[10px] sm:text-xs text-lab-muted tracking-widest">
+      <div>
+        <p>TERMINAL // ARCHIVE_NODE_09</p>
+        <p class="mt-0.5 text-lab-charcoal">SECURITY CLEARANCE: LEVEL-4</p>
+      </div>
+      <div class="text-right">
+        <p id="loading-clock">00:00:00 UTC</p>
+        <p class="mt-0.5 text-lab-cobalt">ENCRYPTED CONNECTION</p>
+      </div>
+    </div>
+
+    <div class="max-w-md w-full mx-auto text-center my-auto">
+      <div class="w-16 h-16 mx-auto mb-6 relative flex items-center justify-center">
+        <svg viewBox="0 0 80 80" class="w-full h-full">
+          <circle cx="40" cy="40" r="36" fill="none" stroke="#D6DCE5" stroke-width="0.75" stroke-dasharray="2 3"/>
+          <circle cx="40" cy="40" r="27" fill="none" stroke="#111318" stroke-width="0.75"/>
+          <polygon points="40,10 66,40 40,70 14,40" fill="none" stroke="#1D4ED8" stroke-width="1"/>
+          <circle cx="40" cy="40" r="3" fill="#1D4ED8"/>
+          <line x1="40" y1="2" x2="40" y2="14" stroke="#111318" stroke-width="0.75"/>
+          <line x1="40" y1="66" x2="40" y2="78" stroke="#111318" stroke-width="0.75"/>
+          <line x1="2" y1="40" x2="14" y2="40" stroke="#111318" stroke-width="0.75"/>
+          <line x1="66" y1="40" x2="78" y2="40" stroke="#111318" stroke-width="0.75"/>
+        </svg>
+      </div>
+
+      <p class="font-mono text-[10px] tracking-[0.35em] text-lab-cobalt uppercase mb-2">
+        Personal Character Archive System
+      </p>
+      <h1 class="font-display text-2xl sm:text-4xl tracking-[0.22em] text-lab-ink font-normal">
+        MEMORY STORAGE
+      </h1>
+      <p class="font-serifJp text-sm sm:text-base tracking-[0.45em] text-lab-charcoal mt-2 pl-[0.45em]">
+        記憶保管庫
+      </p>
+
+      <div class="mt-10">
+        <div class="flex justify-between items-end font-mono text-[11px] mb-2">
+          <span id="loading-status-text" class="text-lab-charcoal">INITIALIZING ARCHIVE INDEX...</span>
+          <span id="loading-percent" class="text-lab-cobalt font-medium">000%</span>
+        </div>
+        <div class="w-full h-[2px] bg-lab-panel overflow-hidden relative">
+          <div id="loading-bar" class="h-full bg-lab-cobalt w-0 transition-all duration-150 ease-out"></div>
+        </div>
+        <div class="flex justify-between font-mono text-[9px] text-lab-muted mt-2">
+          <span>SECTOR: B-04 / MEMORY VAULT</span>
+          <span id="loading-hex">0x0000F4A</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center font-mono text-[10px] text-lab-muted border-t border-lab-border pt-4">
+      <span>© MEMORY STORAGE ARCHIVE FACILITY</span>
+      <button onclick="finishLoading()" class="text-lab-charcoal hover:text-lab-cobalt transition-colors tracking-widest uppercase underline underline-offset-4">
+        Skip Sequence →
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-lab-border">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <button onclick="returnToList()" class="group text-left flex items-center gap-3.5 focus:outline-none">
+          <div class="w-9 h-9 border border-lab-borderDark group-hover:border-lab-cobalt flex items-center justify-center bg-lab-bg transition-colors relative">
+            <span class="w-1.5 h-1.5 bg-lab-cobalt"></span>
+            <span class="absolute top-0.5 right-0.5 font-mono text-[7px] text-lab-muted">MS</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-base sm:text-xl tracking-[0.2em] text-lab-ink group-hover:text-lab-cobalt transition-colors">
+                MEMORY STORAGE
+              </span>
+              <span class="hidden md:inline-block font-mono text-[10px] px-1.5 py-0.5 border border-lab-border text-lab-muted">
+                ver.2.6
+              </span>
+            </div>
+            <p class="font-serifJp text-[11px] sm:text-xs tracking-[0.32em] text-lab-charcoal">
+              記憶保管庫
+            </p>
+          </div>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-5">
+        <div class="hidden lg:flex items-center gap-5 font-mono text-[11px] text-lab-charcoal border-r border-lab-border pr-6">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-lab-cobalt animate-pulse"></span>
+            <span>ARCHIVE STATUS: <strong class="font-medium text-lab-ink">ONLINE</strong></span>
+          </div>
+          <div>
+            <span>REGISTERED SUBJECTS: <strong id="header-count" class="font-medium text-lab-cobalt">00</strong></span>
+          </div>
+        </div>
+
+        <button onclick="replayLoading()" title="起動画面を再再生" class="p-2 text-lab-charcoal hover:text-lab-cobalt border border-lab-border hover:border-lab-cobalt bg-lab-bg transition-colors rounded-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ② CHARACTER LIST -->
+  <main id="list-view" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-8 py-6 sm:py-12 transition-opacity duration-300">
+    <section class="mb-4 sm:mb-6 bg-white/90 border border-lab-border px-3 py-2.5 sm:px-5 sm:py-3">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="font-mono text-[10px] tracking-widest text-lab-cobalt">QUICK SELECT // 直接開く</span>
+        <span class="font-mono text-[9px] text-lab-muted">TAP TO OPEN FILE</span>
+      </div>
+      <div id="quick-select-bar" class="grid grid-cols-3 sm:grid-cols-4 lg:flex lg:flex-wrap gap-1.5 sm:gap-2"></div>
+    </section>
+
+    <section class="mb-6 sm:mb-10 bg-white/85 border border-lab-border p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-lab-border">
+        <div>
+          <div class="flex items-center gap-2 font-mono text-[11px] text-lab-cobalt tracking-widest">
+            <span>DIRECTORY // INDEX_01</span>
+            <span>—</span>
+            <span>SUBJECT RECORDS</span>
+          </div>
+          <h2 class="font-serifJp text-lg sm:text-xl text-lab-ink mt-1 tracking-wider">
+            保管被験体・記録ファイル一覧
+          </h2>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative">
+            <input
+              type="text"
+              id="search-input"
+              oninput="filterCharacters()"
+              placeholder="名前・識別番号・種族で検索..."
+              class="w-full sm:w-64 pl-8 pr-3 py-1.5 text-xs bg-lab-bg border border-lab-border focus:border-lab-cobalt focus:bg-white focus:outline-none font-sansJp transition-colors"
+            >
+            <svg class="w-3.5 h-3.5 text-lab-muted absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+
+          <div id="filter-tabs" class="grid grid-cols-4 sm:flex sm:flex-wrap gap-1.5 font-mono text-[11px]">
+            <button onclick="setAffiliationFilter('ALL')" data-filter="ALL" class="filter-btn active px-2 py-1.5 border border-lab-cobalt bg-lab-cobalt text-white transition-colors">
+              ALL
+            </button>
+            <button onclick="setAffiliationFilter('代理')" data-filter="代理" class="filter-btn px-2 py-1.5 border border-lab-border bg-lab-bg text-lab-charcoal hover:border-lab-cobalt transition-colors">
+              代理
+            </button>
+            <button onclick="setAffiliationFilter('OC')" data-filter="OC" class="filter-btn px-2 py-1.5 border border-lab-border bg-lab-bg text-lab-charcoal hover:border-lab-cobalt transition-colors">
+              OC
+            </button>
+            <button onclick="setAffiliationFilter('うちよそ')" data-filter="うちよそ" class="filter-btn px-2 py-1.5 border border-lab-border bg-lab-bg text-lab-charcoal hover:border-lab-cobalt transition-colors">
+              うちよそ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-lab-muted">
+        <p>※ 各ファイルカードを選択すると、該当被験体の個人電子カルテおよび付随資料（見開き閲覧モード）が開きます。</p>
+        <p id="showing-count-label">DISPLAYING: 0 / 0 RECORDS</p>
+      </div>
+    </section>
+
+    <section id="character-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-7"></section>
+
+    <div id="empty-state" class="hidden py-20 text-center bg-white/80 border border-lab-border">
+      <p class="font-mono text-xs text-lab-cobalt tracking-widest mb-2">NO MATCHING RECORDS FOUND</p>
+      <p class="font-serifJp text-sm text-lab-charcoal">該当する記憶記録は保管庫内に見つかりませんでした。</p>
+      <button onclick="resetFilters()" class="mt-4 px-4 py-1.5 text-xs font-mono border border-lab-border hover:border-lab-cobalt text-lab-ink">
+        RESET FILTER
+      </button>
+    </div>
+  </main>
+
+  <!-- ③ PERSONAL FILE & ④ ADDITIONAL RECORD -->
+  <section id="dossier-view" class="hidden flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-8 py-6 sm:py-10">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white border border-lab-border px-4 py-3">
+      <button onclick="closeDossier()" class="flex items-center gap-2 font-mono text-xs text-lab-charcoal hover:text-lab-cobalt transition-colors">
+        <span>← RETURN TO ARCHIVE LIST</span>
+        <span class="hidden sm:inline text-lab-muted">/ 一覧へ戻る</span>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 font-mono text-xs">
+        <span id="dossier-top-id" class="text-lab-cobalt font-medium">FILE No.001</span>
+        <span class="text-lab-border hidden sm:inline">|</span>
+        <div class="flex items-center gap-1">
+          <button onclick="navigateDossier(-1)" class="px-2.5 py-1 border border-lab-border hover:border-lab-cobalt text-lab-charcoal hover:text-lab-cobalt transition-colors" title="前のファイル">
+            ‹ PREV
+          </button>
+          <button onclick="navigateDossier(1)" class="px-2.5 py-1 border border-lab-border hover:border-lab-cobalt text-lab-charcoal hover:text-lab-cobalt transition-colors" title="次のファイル">
+            NEXT ›
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dossier-quick-bar" class="grid grid-cols-3 sm:grid-cols-4 lg:flex lg:flex-wrap gap-1.5 sm:gap-2 mb-6 bg-white/90 border border-lab-border p-2.5"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 border border-lab-borderDark bg-white shadow-sm relative">
+      <div class="hidden lg:block absolute inset-y-0 left-1/2 w-[1px] bg-lab-borderDark z-10"></div>
+
+      <div class="paper-sheet dossier-spine-left p-5 sm:p-8 lg:p-10 border-b lg:border-b-0 relative overflow-hidden">
+        <div class="flex justify-between items-start border-b border-lab-border pb-3 mb-6">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.25em] text-lab-cobalt block">PAGE 01 // VISUAL RECORD</span>
+            <h3 class="font-display text-lg tracking-[0.15em] text-lab-ink mt-0.5">SUBJECT PHOTOGRAPHY & TAGS</h3>
+          </div>
+          <div id="dossier-stamp" class="archive-stamp px-2.5 py-1 font-mono text-[10px] font-medium select-none">
+            VERIFIED
+          </div>
+        </div>
+
+        <div class="relative py-2">
+          <div class="relative max-w-[340px] mx-auto bg-white p-3 pb-8 border border-lab-borderDark shadow-md transform -rotate-1 transition-transform hover:rotate-0">
+            <div class="metal-clip absolute -top-4 left-7 z-20 transform -rotate-6"></div>
+            <div class="metal-clip absolute -top-4 right-10 z-20 transform rotate-3"></div>
+
+            <div id="dossier-main-visual" class="aspect-[3/4] w-full bg-lab-bg border border-lab-border overflow-hidden relative flex items-center justify-center"></div>
+
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <div>
+                <p id="dossier-photo-caption" class="font-mono text-[10px] text-lab-charcoal tracking-wider">FIG.01 - PRIMARY SPECIMEN</p>
+                <p id="dossier-photo-date" class="font-mono text-[9px] text-lab-muted">RECORDED: 2026.12.14</p>
+              </div>
+              <div id="dossier-barcode" class="h-6 opacity-80"></div>
+            </div>
+          </div>
+
+          <div class="mt-6 sm:mt-0 sm:relative sm:-mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 z-10 pointer-events-auto">
+            <div id="dossier-memo-box" class="w-full sm:w-52 shrink-0 bg-[#F4F3EE] border border-[#DCD9CE] p-2.5 sm:p-3.5 shadow-sm transform -rotate-1 sm:rotate-1 relative">
+              <div class="cobalt-pin absolute -top-1.5 left-1/2 -translate-x-1/2"></div>
+              <p class="font-mono text-[8px] sm:text-[9px] text-lab-cobalt tracking-widest mb-1">FIELD NOTE // MEMO</p>
+              <p id="dossier-memo-text" class="font-serifJp text-[11px] sm:text-xs leading-relaxed text-lab-charcoal whitespace-pre-line"></p>
+            </div>
+
+            <div class="flex items-end justify-end relative">
+              <div id="dossier-extra-pin-box" class="hidden w-32 sm:w-36 bg-white p-1.5 pb-3 border border-lab-borderDark shadow-md transform -rotate-3 relative z-10 -mr-5 sm:-mr-6 translate-y-2">
+                <div class="cobalt-pin absolute -top-1.5 left-1/2 -translate-x-1/2"></div>
+                <div id="dossier-extra-pin-visual" class="aspect-square w-full bg-lab-panel border border-lab-border overflow-hidden flex items-center justify-center"></div>
+                <p id="dossier-extra-pin-caption" class="font-mono text-[8px] text-lab-muted mt-1 text-right tracking-wider">FIG.03 // EYE CLOSE-UP</p>
+              </div>
+
+              <div class="w-36 sm:w-40 max-w-[168px] shrink-0 bg-white p-1.5 sm:p-2 pb-3 sm:pb-4 border border-lab-borderDark shadow-md transform rotate-2 relative z-20">
+                <div class="cobalt-pin absolute -top-1.5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-3"></div>
+                <div id="dossier-sub-visual" class="aspect-square w-full bg-lab-panel border border-lab-border overflow-hidden flex items-center justify-center"></div>
+                <p class="font-mono text-[8px] text-lab-muted mt-1 sm:mt-1.5 text-right tracking-wider">FIG.02 // DETAIL</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-dashed border-lab-borderDark">
+          <p class="font-mono text-[10px] text-lab-muted tracking-widest mb-2.5">CLASSIFICATION TAGS // 分類ラベル</p>
+          <div id="dossier-tags" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="bg-white dossier-spine-right p-5 sm:p-8 lg:p-10 flex flex-col justify-between">
+        <div>
+          <div class="flex justify-between items-start border-b border-lab-border pb-3 mb-6">
+            <div>
+              <span class="font-mono text-[10px] tracking-[0.25em] text-lab-cobalt block">PAGE 02 // PERSONAL DATA</span>
+              <h3 class="font-display text-lg tracking-[0.15em] text-lab-ink mt-0.5">SUBJECT SPECIFICATION</h3>
+            </div>
+            <div class="text-right font-mono text-[10px] text-lab-muted">
+              <p id="dossier-file-code">ID: No.001</p>
+              <p id="dossier-status-badge" class="text-lab-cobalt mt-0.5">● ACTIVE</p>
+            </div>
+          </div>
+
+          <div class="mb-6 pb-5 border-b border-lab-border">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="dossier-en-name" class="font-display text-sm sm:text-base tracking-[0.25em] text-lab-cobalt uppercase">
+                NAGI SHIOMI
+              </p>
+              <span id="dossier-role-badge" class="font-mono text-[10px] px-2 py-0.5 bg-lab-cobaltTint border border-lab-cobalt/40 text-lab-cobalt">
+                代理/主席記録補佐官
+              </span>
+            </div>
+            <h2 id="dossier-jp-name" class="font-serifJp text-2xl sm:text-3xl text-lab-ink tracking-[0.14em] mt-1">
+              汐見 凪
+            </h2>
+            <p id="dossier-catchphrase" class="font-serifJp text-xs sm:text-sm text-lab-charcoal italic mt-2 pl-3 border-l-2 border-lab-cobalt">
+              「もう少し詳しく聞かせていただけますか？」
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 border-t border-l border-lab-border text-xs sm:text-sm">
+            <div class="p-3 border-r border-b border-lab-border bg-lab-bg/50">
+              <span class="font-mono text-[10px] text-lab-muted block">AGE / 年齢</span>
+              <span id="spec-age" class="font-serifJp text-lab-ink font-medium mt-0.5 block">-</span>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border bg-lab-bg/50">
+              <span class="font-mono text-[10px] text-lab-muted block">GENDER / 性別</span>
+              <span id="spec-gender" class="font-serifJp text-lab-ink font-medium mt-0.5 block">-</span>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border">
+              <span class="font-mono text-[10px] text-lab-muted block">HEIGHT / 身長</span>
+              <span id="spec-height" class="font-mono text-lab-ink mt-0.5 block">-</span>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border">
+              <span class="font-mono text-[10px] text-lab-muted block">SPECIES / 種族</span>
+              <span id="spec-species" class="font-serifJp text-lab-ink font-medium mt-0.5 block">-</span>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border col-span-2 bg-lab-bg/50">
+              <span class="font-mono text-[10px] text-lab-muted block">PERSONALITY / 性格傾向</span>
+              <span id="spec-personality" class="font-sansJp text-lab-ink mt-0.5 block leading-relaxed whitespace-pre-line">-</span>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border col-span-2">
+              <span class="font-mono text-[10px] text-lab-cobalt block mb-1.5">LIKES / 嗜好・好きなもの</span>
+              <div id="spec-likes" class="font-sansJp text-lab-charcoal text-xs">-</div>
+            </div>
+            <div class="p-3 border-r border-b border-lab-border col-span-2">
+              <span class="font-mono text-[10px] text-lab-muted block mb-1.5">DISLIKES / 忌避・嫌いなもの</span>
+              <div id="spec-dislikes" class="font-sansJp text-lab-charcoal text-xs">-</div>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <span class="font-mono text-[10px] text-lab-muted tracking-widest block mb-2">SUMMARY // 基礎調査概要</span>
+            <div id="spec-summary" class="space-y-2.5">-</div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-3 border-t border-lab-border flex justify-between items-center font-mono text-[10px] text-lab-muted">
+          <span>EXAMINER: ARCHIVE TERMINAL 09</span>
+          <span>CLEARANCE: APPROVED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-8 bg-white border border-lab-border p-5 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-lab-border min-w-0">
+        <div class="shrink-0">
+          <span class="font-mono text-[10px] tracking-[0.25em] text-lab-cobalt block">SUPPLEMENTARY ARCHIVE</span>
+          <h3 class="font-display text-lg sm:text-xl tracking-[0.16em] text-lab-ink">
+            ADDITIONAL RECORD <span class="font-serifJp text-xs sm:text-sm text-lab-charcoal tracking-normal ml-2">/ 詳細追加記録</span>
+          </h3>
+        </div>
+        <div id="additional-tabs" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 max-w-full sm:max-w-[62%] font-mono text-[11px]"></div>
+      </div>
+      <div id="additional-content" class="mt-6"></div>
+    </div>
+  </section>
+
+  <!-- ⑤ STORY / RELATIONSHIP PLAYBACK MODAL -->
+  <div id="story-modal" class="hidden fixed inset-0 z-50 bg-[#0F131A]/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
+    <div class="w-full max-w-3xl bg-[#F4F6F9] border border-lab-borderDark shadow-2xl overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-white border-b border-lab-border font-mono text-[10px] sm:text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 bg-lab-cobalt shrink-0"></span>
+          <span id="story-header-label" class="text-lab-cobalt font-medium truncate">RECORD PLAYBACK // No.001 × No.002</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="story-sfx-btn" type="button" onclick="toggleStorySfx()" class="px-2.5 py-1 border border-lab-cobalt bg-lab-cobaltTint text-lab-cobalt hover:bg-lab-cobalt hover:text-white transition-colors">
+            SFX: ON
+          </button>
+          <button type="button" onclick="toggleStoryLog()" class="px-2.5 py-1 border border-lab-border bg-lab-bg hover:border-lab-cobalt text-lab-charcoal hover:text-lab-cobalt transition-colors">
+            LOG
+          </button>
+          <button type="button" onclick="skipStoryToEnd()" class="px-2.5 py-1 border border-lab-border bg-lab-bg hover:border-lab-cobalt text-lab-charcoal hover:text-lab-cobalt transition-colors">
+            SKIP ⏭
+          </button>
+          <button type="button" onclick="closeStoryModal()" class="px-2.5 py-1 border border-lab-borderDark bg-white hover:border-lab-cobalt text-lab-ink hover:text-lab-cobalt transition-colors">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div
+        onclick="advanceStoryLine()"
+        class="relative w-full overflow-hidden cursor-pointer select-none bg-white px-4 sm:px-10 pt-5 pb-6 sm:pb-8"
+        style="background-image: linear-gradient(to right, rgba(184,194,209,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(184,194,209,0.22) 1px, transparent 1px); background-size: 32px 32px;"
+      >
+        <div class="flex items-center justify-between font-mono text-[9px] sm:text-[10px] text-lab-muted mb-2 relative z-20">
+          <span class="px-2 py-0.5 bg-white/90 border border-lab-border text-lab-charcoal">MEMORY_SYNC // CONVERSATION</span>
+          <span id="story-progress-text" class="px-2 py-0.5 bg-white/90 border border-lab-border text-lab-cobalt">01 / 03</span>
+        </div>
+
+        <div class="max-w-xl mx-auto relative pt-1">
+          <div class="grid grid-cols-2 gap-2 sm:gap-4 items-end px-0 sm:px-1 relative z-20 -mb-11 sm:-mb-14 pointer-events-none">
+            <div id="story-left-wrap" class="vn-portrait flex flex-col items-center justify-end">
+              <div class="w-full h-[220px] sm:h-[295px] flex items-end justify-center overflow-visible">
+                <img id="story-left-img" src="" alt="" class="max-w-full max-h-full w-auto h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(17,19,24,0.14)]">
+                <video id="story-left-video" src="" autoplay loop muted playsinline class="hidden max-w-full max-h-full w-auto h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(17,19,24,0.14)]"></video>
+              </div>
+            </div>
+
+            <div id="story-right-wrap" class="vn-portrait flex flex-col items-center justify-end">
+              <div class="w-full h-[220px] sm:h-[295px] flex items-end justify-center overflow-visible">
+                <img id="story-right-img" src="" alt="" class="max-w-full max-h-full w-auto h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(17,19,24,0.14)]">
+              </div>
+            </div>
+          </div>
+
+          <div id="story-dialogue-box" class="relative z-30 border border-lab-borderDark/80 shadow-[0_6px_20px_-10px_rgba(17,19,24,0.12)] px-4 sm:px-6 pt-6 sm:pt-7 pb-4 sm:pb-5 min-h-[132px] sm:min-h-[150px] flex flex-col justify-between" style="background:rgba(255,255,255,0.96);opacity:1;mix-blend-mode:normal;">
+            <div class="absolute -top-3.5 left-3 sm:left-5 z-40 inline-flex items-center gap-2 px-3 py-1 text-white font-mono text-[10px] sm:text-[11px] tracking-wider shadow-sm" style="background:#1D4ED8;background-color:#1D4ED8;opacity:1;">
+              <span id="story-speaker-name" class="font-serifJp font-medium">汐見 凪</span>
+              <span id="story-speaker-id" class="opacity-85">No.001</span>
+            </div>
+            <div class="flex items-center justify-end gap-2 mb-1.5">
+              <span class="font-mono text-[9px] sm:text-[10px] text-lab-muted">
+                TAP TO ADVANCE
+              </span>
+            </div>
+
+            <div class="flex items-end justify-between gap-3 flex-1">
+              <p id="story-dialogue-text" class="font-serifJp text-xs sm:text-sm leading-relaxed text-lab-ink whitespace-pre-line flex-1 self-center"></p>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); advanceStoryLine();"
+                aria-label="次のセリフへ進む"
+                class="shrink-0 w-8 h-8 flex items-center justify-center text-lab-ink hover:text-lab-cobalt hover:bg-lab-cobaltTint rounded-sm transition-colors"
+              >
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current">
+                  <polygon points="6,4 20,12 6,20" />
+                </svg>
+              </button>
+            </div>
+            <p id="story-video-fallback" class="hidden mt-2 text-[11px] font-mono text-red-700 bg-red-50 border border-red-200 px-2.5 py-1.5">
+              ループ動画（No.001 4.mp4 / No.002 4.mp4 / No.003 4.mp4 / No.004 4.mp4 / No.007 4.mp4）を読み込めませんでした。file:// 直開きの場合は Live Server 等で開くか、プロパティの「許可する」を確認してください。
+            </p>
+          </div>
+        </div>
+
+        <div id="story-log-panel" onclick="event.stopPropagation()" class="hidden absolute inset-0 z-30 bg-white/95 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-lab-border">
+            <span class="font-mono text-xs text-lab-cobalt tracking-widest">CONVERSATION LOG // 履歴</span>
+            <button type="button" onclick="toggleStoryLog()" class="px-2.5 py-1 border border-lab-border text-[11px] font-mono text-lab-charcoal hover:border-lab-cobalt">
+              BACK TO SCENE
+            </button>
+          </div>
+          <div id="story-log-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING BGM TOGGLE (BOTTOM-RIGHT) -->
+  <button
+    id="bgm-toggle-btn"
+    type="button"
+    onclick="toggleBgm()"
+    aria-label="BGM ON/OFF"
+    title="BGM ON/OFF"
+    class="fixed bottom-4 right-4 z-40 w-11 h-11 rounded-full border border-lab-borderDark bg-white/95 backdrop-blur-md shadow-lg flex items-center justify-center font-mono text-base text-lab-cobalt hover:border-lab-cobalt transition-all"
+  >
+    <span id="bgm-icon">♬</span>
+    
+  </button>
+
+  <audio autoplay id="bgm-audio" src="BGM" loop preload="auto" playsinline></audio>
+
+  <footer class="mt-16 border-t border-lab-border bg-white/80">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row justify-between items-center gap-3 font-mono text-[10px] text-lab-muted">
+      <div class="flex items-center gap-3">
+        <span class="w-2 h-2 bg-lab-cobalt"></span>
+        <span>MEMORY STORAGE // 記憶保管庫 ARCHIVE SYSTEM</span>
+      </div>
+      <div>
+        <span>UNAUTHORIZED REPRODUCTION OF SUBJECT DATA IS PROHIBITED.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CHARACTERS_DATA = [{
+  "id": "No.001",
+  "status": "ONLINE",
+  "affiliation": "OC",
+  "role": "OC / 余白",
+  "nameJp": "狭間 澪",
+  "shortName": "澪",
+  "nameEn": "REI HAZAMA",
+  "catchphrase": "「君が隣にいると、今日が『まだ終わってない』って思える」",
+  "age": "21歳",
+  "gender": "ノンバイナリー",
+  "height": "168cm",
+  "species": "半透明人間",
+  "personality": "誰かを傷つけたり壊したりしないよう一歩引いて曖昧さを守るけれど、本当は名前を呼ばれて誰かの体温に触れることを願っている、静かで不器用な「境界のさみしがり屋」。",
+  "likes": "・深夜のコインランドリーの乾燥機の音を聞くこと\n・ぬるくなったブラックコーヒーを少しずつ飲むこと\n・雨上がりの匂い\n・アナログのカセットテープ収集\n・窓際で夕暮れの影が伸びていくのを眺めること\n・少しだけノイズの入る古いラジオの深夜放送を聴くこと",
+  "dislikes": "・断定的な言葉（「絶対」「必ず」「普通は」）\n・真夏の正午の、影がなくなるほど強い直射日光\n・目覚まし時計の甲高い電子音\n・人の熱気と香水の匂いがこもった満員電車\n・自分の輪郭がはっきり映りすぎる大きな鏡\n・誰かに「君の本当の気持ちはどっち？」と二択を迫られること",
+  "summary": "21歳・ノンバイナリーの「境界人」\n\n指先が透けるなどの弱点と、幼少期の拒絶トラウマを抱える不器用な優しさの持ち主\n\n深夜のコインランドリーや録音機で「消えかけた音」を集めながら、誰かと繋がる余白を探している",
+  "memo": "ノンバイナリー...好きなんですよね",
+  "tags": [
+    "OC"
+  ],
+  "imageUrl": "No.001.webp",
+  "subImageUrl": "No.001 2.webp",
+  "recordedDate": "2026.12.30",
+  "additionalRecords": [
+    {
+      "key": "SUBJECT_FILE",
+      "label": "SUBJECT FILE",
+      "subCards": [
+        {
+          "code": "01 // BIRTHDAY / 誕生日",
+          "value": "2月29日(4年に1度)"
+        },
+        {
+          "code": "02 // BLOOD TYPE / 血液型",
+          "value": "測定不能"
+        },
+        {
+          "code": "03 // FIRST PERSON / 一人称",
+          "value": "僕"
+        },
+        {
+          "code": "04 // SECOND PERSON / 二人称",
+          "value": "君 / あんた"
+        }
+      ]
+    },
+    {
+      "key": "APPEARANCE",
+      "label": "APPEARANCE",
+      "subCards": [
+        {
+          "code": "01 // APPEARANCE / 外見",
+          "value": "androgynous, non-binary, age 21, slender build, pale skin, sleepy half-lidded eyes, smoky blue-gray eyes, distant gaze, messy medium wolf cut, dark blue-gray hair fading to pale gray tips, bangs slightly covering eyes",
+          "isPrompt": true
+        },
+        {
+          "code": "02 // CLOTHING / 服装",
+          "value": "oversized dark charcoal hooded jacket, sleeves slightly covering hands, loose off-white turtleneck sweater, wide black pants, worn dark gray sneakers, old wired earphones hanging from collar",
+          "isPrompt": true
+        }
+      ]
+    },
+    {
+      "key": "PERSONALITY",
+      "label": "PERSONALITY",
+      "subCards": [
+        {
+          "code": "01 // PERSONALITY / 性格",
+          "value": "曖昧 / 静謐 / 臆病 / 不器用\nいつもどこか眠たげで、相手の一歩後ろに立つような静かな距離感を持っている。優しいが、決して人の領域に土足で踏み込まないため、周囲からは「何を考えているか分からない」「掴みどころがない」と評されやすい。しかしそれは冷淡さゆえではなく、「自分が誰かの日常に深く入り込むと、いつか境界が壊れて相手を傷つけてしまうのではないか」という静かな恐れから来るものだ。本心では人一倍さみしがり屋で、誰かとくだらない話をしたり、名前を呼ばれたりすることを望んでいる。嘘をつくのは苦手だが、本当のことも曖昧にぼかしてしか言えない不器用な一面がある。怒りや悲しみといった強い感情も、表に出す前に自分の中で一度薄めてしまう癖があり、限界まで溜め込むと突然ふっと姿を消してしまう。"
+        },
+        {
+          "code": "02 // WEAKNESS / 弱点",
+          "bulletItems": [
+            "真夏の正午などの強すぎる光",
+            "正面から「君はどうしたいの？」と核心を突かれること",
+            "静電気や急激な温度差",
+            "「名前を呼ばれること」への過度な動揺",
+            "嘘をつき通すこと"
+          ]
+        },
+        {
+          "code": "03 // INVOLVEMENT / 人との関わり",
+          "subItems": [
+            {
+              "label": "▶自分から連絡を取ることはほぼ皆無",
+              "value": "相手の時間を奪うことや、距離が縮まりすぎることを無意識に避けている。一度知り合っても、相手から声をかけてくれない限り静かにフェードアウトしてしまうことが多い。"
+            },
+            {
+              "label": "▶「自分の半端さ」を責めない相手には驚くほど素直になる",
+              "value": "曖昧なまま隣にいてくれる人や、少し鈍感で体温の高い相手に対しては警戒心を解きやすい。一度懐くと、言われたことを静かに守り、相手の小さな変化に誰よりも早く気づく。"
+            },
+            {
+              "label": "▶白黒をはっきりさせたがる正義感の強いタイプが苦手",
+              "value": "「正しいか間違っているか」「こちら側かあちら側か」と線を引きたがる相手とは根本的に価値観が噛み合わない。否定されているように感じてしまい、自然と一歩引いた態度を取る"
+            },
+            {
+              "label": "▶困っている人を放っておけない不器用な優しさ",
+              "value": "人の「飲み込んだ言葉」やため息に気づいてしまうため、見ず知らずの相手でも本当に苦しそうな時は、黙って温かい飲み物を置いたり、傘を貸してその場から立ち去ったりする。"
+            },
+            {
+              "label": "▶親しくなるほど「いつか壊れる」と身構えてしまう",
+              "value": "関係が深まり、相手の中で自分の存在が大きくなるほど「もしまた指がすり抜けてしまったら」という恐怖が増す。そのため、一番楽しい時間の終わりにふっと連絡を絶ちたくなる危うさを抱えている。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "PRIVATE_LIFE",
+      "label": "PRIVATE LIFE",
+      "subCards": [
+        {
+          "code": "01 // BACKGROUND / 出身",
+          "value": "地図には載っていない「旧・潮見駅」の待合室付近。\n現在は都会の雑居ビル最上階（屋上の給水塔の横にある小さな部屋）に暮らしている。"
+        },
+        {
+          "code": "02 // SPECIAL SKILL / 特技",
+          "bulletItems": [
+            "人の「言いかけて飲み込んだ言葉」を、声の震えや間から察知すること",
+            "壊れかけたラジオや古いオーディオ機器を、勘と手先だけで一時的に直すこと",
+            "足音を完全に立てずに相手の真後ろや死角へ移動すること",
+            "雑踏の中から、特定の誰かの小さなため息や足音だけを聞き分けること",
+            "カセットテープの絡まりを、傷ひとつつけずに綺麗に解き直すこと",
+            "相手の体温や機嫌の変化を、指先が触れる直前の空気感でなんとなく当てられること"
+          ]
+        },
+        {
+          "code": "03 // DAILY ROUTINE / 日課",
+          "bulletItems": [
+            "午前3時14分に必ず目を覚まし、窓を少しだけ開けて街の低いノイズを録音する",
+            "録音前にマグカップへ白湯を注ぎ、冷めきるまでの15分間、昨日なくした記憶がないかノートに書き出す",
+            "朝日が差し込む前に、遮光カーテンを隙間なく閉め切る",
+            "棚に並べたカセットテープを1本だけランダムに選び、日付と「その日の輪郭の薄さ」をメモに添える",
+            "寝る前に必ず自分の両方の手のひらを合わせ、今日きちんと物質に触れられているか静かに確認する",
+            "夜、雑居ビルの屋上に出て、遠くの電車の踏切が鳴る回数を3回だけ数えてから部屋に戻る"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "HISTORY",
+      "label": "HISTORY",
+      "subCards": [
+        {
+          "code": "01 // THE PREVIOUS / 消えない境界線",
+          "value": "澪が生まれたのは、海と街の境目にある忘れ去られた駅「旧・潮見駅」だった。\nそこは終電が過ぎたあと、行き場をなくした記憶や、誰にも届かなかったメッセージが霧のように溜まる場所だった。\n\n幼い頃の澪は、自分も周囲の人間と同じように「普通の輪郭」を持っていると信じていた。\nけれど十歳の夏、初めてできた親友と夕暮れのホームで指切りをした瞬間、自分の小指が相手の指をすり抜けて透けてしまった。\n驚いた親友は「お化けだ」と叫んで走り去り、翌日、駅そのものが閉鎖されてしまった。\n\nその日から澪は、世界と自分の間には決して越えられない透明なガラス──誰にも見えない「狭間」が存在することを悟る。\n誰かの記憶に残ることすら怖くなり、澪は少しずつ言葉を減らし、人と触れ合う前に身を引くようになった。\n\n夕暮れと夜のあいだ、夢と現実のあいだ。\n曖昧な場所にだけ留まっていれば、もう二度と誰かを驚かせずに済むし、自分が壊れてしまうこともないと言い聞かせていた。"
+        },
+        {
+          "code": "02 // EVERYDAY LIFE / 午前3時のノイズ",
+          "value": "大人と呼ばれる年齢になった今も、澪は雑居ビルの屋上にある小さな部屋で静かに暮らしている。\n昼間はカーテンを閉め切り、街が眠りにつく頃にようやく活動を開始する。\n\n日課は、午前3時14分に窓を開けて街のノイズをカセットテープに録音すること。\n車の走る音、遠くの電車の踏切、誰かがベランダで小さくため息をつく音。\nそれらが混ざり合った「名もない音」を聞いているときだけ、澪は自分がこの世界に確かに存在していると感じられる。\n\n時折、駅のホームで聞いたような懐かしい声の断片がノイズの奥に混ざっていることがあるが、再生し直してもいつも雑音だけに戻ってしまう。\nそれでも澪はテープを捨てずに棚へ並べ続ける。\n\nいつかこの隙間にこぼれ落ちた言葉のすべてに、もう一度意味を見つけられる日が来るのではないかと、心の奥のどこかではまだ諦めきれていないのだ。\n白黒つけられないまま積み重なったテープの束は、そのまま澪自身の曖昧な輪郭そのものだった。"
+        },
+        {
+          "code": "03 // UNPLEASANT MEMORIES / すり抜ける温度",
+          "value": "ある雨の夜、コインランドリーの乾燥機が回るのを眺めていた澪の前に、一人の人物が現れる。\n傘もささず、ずぶ濡れのまま「ここ、隣いい？」と笑ったその相手は、澪の半透明になった指先を見ても驚かず、ただ自分の温かい缶コーヒーを静かに差し出した。\n\nその無防備な優しさに触れた瞬間、澪の中で長く眠っていたトラウマが一気に蘇る。\nもしまた踏み込んでしまったら、あの夏のように相手を怖がらせてしまうのではないか。\nもし自分が、この人の日常をかき乱すだけの異物だったらどうしよう。\n\n「僕に触らないで」と突き放そうとした声は震え、視界がぐらりと揺らいだ。\nけれど相手は一歩も引かず、「分からないままでもいいんじゃない？」とだけ言った。\n\n白か黒か、こちら側かあちら側か。\nこれまで澪を縛り続けてきた二択の呪いが、その一言でほんの少しだけ揺らぎ、澪は十数年ぶりに他人の前で声を殺して泣いた。"
+        },
+        {
+          "code": "04 // THE CURRENT / 狭間の向こう側へ",
+          "value": "翌朝、雨上がりの空の下で、澪は珍しくカーテンを半分だけ開けた。\nまだ直射日光は眩しいし、指先の輪郭は日によって薄くなることもある。\n\n完全に「普通」になれたわけではないし、過去の後悔が魔法のように消え去ったわけでもない。\nそれでも、昨日までは「誰にも届かない場所」だと思っていたこの狭間が、今は誰かと待ち合わせをするための少し不思議な余白に感じられるようになっていた。\n\n机の上には、新しく用意した一本のカセットテープ。\nそこには街のノイズではなく、昨日聞いた相手の笑い声と、自分が初めて自分の意思で口にした「またね」という小さな約束が録音されている。\n\nどちら側にも属せないまま、それでも確かな体温を覚えてしまった澪は、今日も境界線の上で、自分だけの歩幅を探し続けている。"
+        }
+      ]
+    }
+  ]
+}];
+    let currentFilter = 'ALL';
+    let currentSearch = '';
+    let currentDossierIndex = 0;
+    let loadingInterval = null;
+
+    let activeStory = null;
+    let activeStoryLineIdx = 0;
+    let storySfxEnabled = true;
+    let storyAudioCtx = null;
+
+    function getStoryAudioCtx() {
+      if (!storySfxEnabled) return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!storyAudioCtx) storyAudioCtx = new AudioCtx();
+      if (storyAudioCtx.state === 'suspended') {
+        storyAudioCtx.resume().catch(() => {});
+      }
+      return storyAudioCtx;
+    }
+
+    function toggleStorySfx() {
+      storySfxEnabled = !storySfxEnabled;
+      const btn = document.getElementById('story-sfx-btn');
+      if (btn) {
+        btn.textContent = storySfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+        btn.classList.toggle('bg-lab-cobaltTint', storySfxEnabled);
+        btn.classList.toggle('text-lab-cobalt', storySfxEnabled);
+        btn.classList.toggle('border-lab-cobalt', storySfxEnabled);
+        btn.classList.toggle('bg-lab-bg', !storySfxEnabled);
+        btn.classList.toggle('text-lab-muted', !storySfxEnabled);
+        btn.classList.toggle('border-lab-border', !storySfxEnabled);
+      }
+      if (storySfxEnabled) {
+        playPopopoBlip('No.001', 0);
+      }
+    }
+
+    function playPopopoBlip(speakerId, charIndex) {
+      const ctx = getStoryAudioCtx();
+      if (!ctx) return;
+
+      const basePitchMap = {
+        'No.001': 540,
+        'No.002': 390,
+        'No.003': 620,
+        'No.004': 710,
+        'No.005': 660,
+        'No.006': 590,
+        'No.007': 470,
+        'No.008': 410
+      };
+      const baseFreq = basePitchMap[speakerId] || 520;
+      const waveOffsets = [0, 38, -24, 52, -18];
+      const freq = baseFreq + waveOffsets[charIndex % waveOffsets.length] + (Math.random() * 24 - 12);
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 0.88, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.16, now + 0.025);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.065);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      duckBgmForSfx();
+      osc.start(now);
+      osc.stop(now + 0.088);
+    }
+
+    let storyTypewriterTimer = null;
+    let storyIsTyping = false;
+    let storyFullText = '';
+
+    function getCharacterById(id) {
+      return CHARACTERS_DATA.find(c => c.id === id) || null;
+    }
+
+    function getConversationEpisodes(conv) {
+      if (!conv) return [];
+      if (Array.isArray(conv.episodes) && conv.episodes.length > 0) {
+        return conv.episodes;
+      }
+      return [{ code: 'EP.01', title: 'RECORD', lines: conv.lines || [] }];
+    }
+
+    function encodePath(url) {
+      return encodeURI(url || '');
+    }
+
+    function openSoloStory(charIndex, fragIndex = 0) {
+      const char = CHARACTERS_DATA[charIndex];
+      if (!char) return;
+      const frags = Array.isArray(char.memoryFragments) ? char.memoryFragments : [];
+      const frag = frags[fragIndex] || frags[0];
+      const videoSrc = (frag && frag.videoSrc) || char.subVideoSrc || '';
+
+      const rawLines = frag && frag.lines && frag.lines.length
+        ? frag.lines
+        : ['……この記憶の断片はループ再生中です。'];
+
+      activeStory = {
+        owner: char,
+        partner: null,
+        ownerIndex: charIndex,
+        convIndex: -1,
+        isSolo: true,
+        fragCode: frag ? frag.code : 'FRAG.01',
+        fragLabel: frag ? frag.label : 'LOOP',
+        episodes: [],
+        epIndex: 0,
+        epCode: frag ? frag.code : 'FRAG.01',
+        lines: rawLines.map((txt) => ({
+          speaker: char.id,
+          text: txt,
+          leftImg: char.storyImageUrl || char.imageUrl || '',
+          videoSrc
+        }))
+      };
+      activeStoryLineIdx = 0;
+
+      const fb = document.getElementById('story-video-fallback');
+      if (fb) fb.classList.add('hidden');
+      document.getElementById('story-log-panel').classList.add('hidden');
+      document.getElementById('story-modal').classList.remove('hidden');
+      renderStoryFrame();
+    }
+
+    function openRelationshipStory(ownerIndex, convIndex, epIndex = 0) {
+      const owner = CHARACTERS_DATA[ownerIndex];
+      if (!owner) return;
+      const relCard = (owner.additionalRecords || [])
+        .flatMap(r => r.subCards || [])
+        .find(sc => sc.isRelationship);
+      const conv = relCard && Array.isArray(relCard.conversations) ? relCard.conversations[convIndex] : null;
+      if (!conv) return;
+
+      const episodes = getConversationEpisodes(conv);
+      const safeEpIndex = Math.max(0, Math.min(epIndex, episodes.length - 1));
+      const ep = episodes[safeEpIndex];
+      const partner = getCharacterById(conv.targetId);
+
+      activeStory = {
+        owner,
+        partner,
+        ownerIndex,
+        convIndex,
+        episodes,
+        epIndex: safeEpIndex,
+        epCode: ep ? ep.code : 'EP.01',
+        lines: ep ? (ep.lines || []) : []
+      };
+      activeStoryLineIdx = 0;
+
+      const fb = document.getElementById('story-video-fallback');
+      if (fb) fb.classList.add('hidden');
+      document.getElementById('story-log-panel').classList.add('hidden');
+      document.getElementById('story-modal').classList.remove('hidden');
+      renderStoryFrame();
+    }
+
+    function renderStoryFrame() {
+      if (!activeStory) return;
+      const { owner, partner, lines } = activeStory;
+      const total = Math.max(lines.length, 1);
+      const line = lines[activeStoryLineIdx] || { speaker: owner.id, text: '記録データなし' };
+      const speakerChar = getCharacterById(line.speaker) || owner;
+
+      const epTag = activeStory.epCode ? ` [${activeStory.epCode}]` : '';
+      document.getElementById('story-header-label').textContent = activeStory.isSolo
+        ? `MEMORY FRAGMENT // ${owner.id} ${owner.shortName}${epTag} (LOOP)`
+        : `RECORD PLAYBACK // ${owner.id} × ${partner ? partner.id : 'UNKNOWN'}${epTag}`;
+      document.getElementById('story-progress-text').textContent =
+        `${String(activeStoryLineIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
+      const leftImg = document.getElementById('story-left-img');
+      const leftVideo = document.getElementById('story-left-video');
+      const fallbackEl = document.getElementById('story-video-fallback');
+      const baseLeftSrc = owner.storyImageUrl || owner.imageUrl || '';
+      const lineLeftSrc = line.leftImg || (line.speaker === owner.id ? line.portrait : '') || baseLeftSrc;
+
+      if (activeStory.isSolo && line.videoSrc) {
+        leftImg.classList.add('hidden');
+        leftVideo.classList.remove('hidden');
+        const encodedVideo = encodePath(line.videoSrc);
+        if (leftVideo.getAttribute('src') !== encodedVideo) {
+          leftVideo.src = encodedVideo;
+        }
+        leftVideo.loop = true;
+        leftVideo.muted = true;
+        leftVideo.onerror = () => {
+          if (fallbackEl) fallbackEl.classList.remove('hidden');
+        };
+        leftVideo.play().catch(() => {});
+      } else {
+        if (fallbackEl) fallbackEl.classList.add('hidden');
+        if (leftVideo) {
+          leftVideo.pause();
+          leftVideo.classList.add('hidden');
+        }
+        leftImg.classList.remove('hidden');
+        leftImg.src = encodePath(lineLeftSrc);
+        leftImg.alt = owner.nameJp;
+      }
+
+      const rightImg = document.getElementById('story-right-img');
+      const leftWrap = document.getElementById('story-left-wrap');
+      const rightWrap = document.getElementById('story-right-wrap');
+      const portraitsRow = leftWrap.parentElement;
+
+      if (activeStory.isSolo || !partner) {
+        portraitsRow.classList.remove('grid-cols-2');
+        portraitsRow.classList.add('grid-cols-1');
+        rightWrap.classList.add('hidden');
+        rightImg.src = '';
+        rightImg.alt = '';
+        leftWrap.classList.remove('vn-portrait-dim');
+        leftWrap.classList.add('vn-portrait-active');
+      } else {
+        portraitsRow.classList.remove('grid-cols-1');
+        portraitsRow.classList.add('grid-cols-2');
+        rightWrap.classList.remove('hidden');
+        const baseRightSrc = partner.storyImageUrl || partner.imageUrl || '';
+        const lineRightSrc = line.rightImg || (line.speaker === partner.id ? line.portrait : '') || baseRightSrc;
+        rightImg.src = encodePath(lineRightSrc);
+        rightImg.alt = partner.nameJp;
+
+        const isLeftSpeaking = speakerChar.id === owner.id;
+        leftWrap.classList.toggle('vn-portrait-active', isLeftSpeaking);
+        leftWrap.classList.toggle('vn-portrait-dim', !isLeftSpeaking);
+        rightWrap.classList.toggle('vn-portrait-active', !isLeftSpeaking);
+        rightWrap.classList.toggle('vn-portrait-dim', isLeftSpeaking);
+      }
+
+      document.getElementById('story-speaker-name').textContent = speakerChar.nameJp;
+      document.getElementById('story-speaker-id').textContent = speakerChar.id;
+      startStoryTypewriter(line.text || '');
+    }
+
+    function clearStoryTypewriter() {
+      if (storyTypewriterTimer) {
+        clearInterval(storyTypewriterTimer);
+        storyTypewriterTimer = null;
+      }
+      storyIsTyping = false;
+    }
+
+    function startStoryTypewriter(text) {
+      clearStoryTypewriter();
+      const el = document.getElementById('story-dialogue-text');
+      const chars = Array.from(text);
+      storyFullText = text;
+      el.textContent = '';
+      if (chars.length === 0) return;
+
+      const speakerId = activeStory && activeStory.lines[activeStoryLineIdx]
+        ? activeStory.lines[activeStoryLineIdx].speaker
+        : 'No.001';
+
+      storyIsTyping = true;
+      let idx = 0;
+      let blipCount = 0;
+      storyTypewriterTimer = setInterval(() => {
+        const ch = chars[idx];
+        idx += 1;
+        el.textContent = chars.slice(0, idx).join('');
+        if (ch && !/[\s「」『』、。…・ー─―]/.test(ch) && idx % 2 === 1) {
+          playPopopoBlip(speakerId, blipCount++);
+        }
+        if (idx >= chars.length) {
+          clearStoryTypewriter();
+        }
+      }, 36);
+    }
+
+    function advanceStoryLine() {
+      if (!activeStory) return;
+      if (storyIsTyping) {
+        clearStoryTypewriter();
+        document.getElementById('story-dialogue-text').textContent = storyFullText;
+        return;
+      }
+      if (activeStoryLineIdx < activeStory.lines.length - 1) {
+        activeStoryLineIdx += 1;
+        renderStoryFrame();
+      } else {
+        closeStoryModal();
+      }
+    }
+
+    function skipStoryToEnd() {
+      if (!activeStory) return;
+      clearStoryTypewriter();
+      activeStoryLineIdx = Math.max(0, activeStory.lines.length - 1);
+      document.getElementById('story-log-panel').classList.add('hidden');
+      renderStoryFrame();
+      clearStoryTypewriter();
+      document.getElementById('story-dialogue-text').textContent = storyFullText;
+    }
+
+    function toggleStoryLog() {
+      if (!activeStory) return;
+      const panel = document.getElementById('story-log-panel');
+      const list = document.getElementById('story-log-list');
+      const willOpen = panel.classList.contains('hidden');
+      if (willOpen) {
+        list.innerHTML = activeStory.lines.map((l, idx) => {
+          const sp = getCharacterById(l.speaker) || activeStory.owner;
+          const isCurrent = idx === activeStoryLineIdx;
+          return `
+            <div class="p-3 border ${isCurrent ? 'border-lab-cobalt bg-lab-cobaltTint' : 'border-lab-border bg-white'}">
+              <div class="flex items-center justify-between font-mono text-[10px] mb-1">
+                <span class="text-lab-cobalt font-medium">${sp.id} // ${sp.nameJp}</span>
+                <span class="text-lab-muted">#${String(idx + 1).padStart(2, '0')}</span>
+              </div>
+              <p class="font-serifJp text-xs text-lab-ink leading-relaxed">${l.text}</p>
+            </div>
+          `;
+        }).join('');
+      }
+      panel.classList.toggle('hidden');
+    }
+
+    function closeStoryModal() {
+      clearStoryTypewriter();
+      const leftVideo = document.getElementById('story-left-video');
+      if (leftVideo) leftVideo.pause();
+      document.getElementById('story-modal').classList.add('hidden');
+      document.getElementById('story-log-panel').classList.add('hidden');
+      activeStory = null;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('story-modal').classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeStoryModal();
+      if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault();
+        advanceStoryLine();
+      }
+    });
+
+    function startLoadingSequence() {
+      const screen = document.getElementById('loading-screen');
+      const bar = document.getElementById('loading-bar');
+      const percentEl = document.getElementById('loading-percent');
+      const statusEl = document.getElementById('loading-status-text');
+      const hexEl = document.getElementById('loading-hex');
+
+      screen.classList.remove('loading-hidden');
+      let progress = 0;
+      const messages = [
+        { at: 0, text: 'INITIALIZING ARCHIVE INDEX...' },
+        { at: 30, text: 'VERIFYING SECURITY CLEARANCE...' },
+        { at: 65, text: 'DECRYPTING SUBJECT RECORDS...' },
+        { at: 90, text: 'SYNCHRONIZING MEMORY STORAGE...' },
+        { at: 100, text: 'ACCESS GRANTED.' }
+      ];
+
+      clearInterval(loadingInterval);
+      loadingInterval = setInterval(() => {
+        progress = Math.min(100, progress + Math.floor(Math.random() * 14) + 6);
+        bar.style.width = `${progress}%`;
+        percentEl.textContent = `${String(progress).padStart(3, '0')}%`;
+        hexEl.textContent = `0x${Math.floor(Math.random() * 16777215).toString(16).toUpperCase().padStart(6, '0')}`;
+        const msg = [...messages].reverse().find(m => progress >= m.at);
+        if (msg) statusEl.textContent = msg.text;
+        if (progress === 100) {
+          clearInterval(loadingInterval);
+          setTimeout(finishLoading, 420);
+        }
+      }, 95);
+    }
+
+    function finishLoading() {
+      clearInterval(loadingInterval);
+      window.scrollTo(0, 0);
+      document.getElementById('loading-screen').classList.add('loading-hidden');
+    }
+
+    function replayLoading() {
+      startLoadingSequence();
+    }
+
+    function updateClock() {
+      const el = document.getElementById('loading-clock');
+      if (el) el.textContent = new Date().toISOString().split('T')[1].slice(0, 8) + ' UTC';
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function copyPromptText(encodedText, buttonId) {
+      const text = decodeURIComponent(encodedText);
+      const btn = document.getElementById(buttonId);
+      const onCopied = () => {
+        if (!btn) return;
+        const original = btn.innerHTML;
+        btn.innerHTML = '<span>✓ COPIED</span>';
+        btn.classList.add('bg-lab-cobalt', 'text-white');
+        setTimeout(() => {
+          btn.innerHTML = original;
+          btn.classList.remove('bg-lab-cobalt', 'text-white');
+        }, 1600);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(onCopied).catch(() => fallbackCopy(text, onCopied));
+      } else {
+        fallbackCopy(text, onCopied);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      if (cb) cb();
+    }
+
+    function getStatusDotClass(status) {
+      if (status === 'STAFF' || status === 'ACTIVE') return 'bg-lab-cobalt';
+      if (status === 'SUBJECT' || status === 'MONITORING') return 'bg-teal-600';
+      if (status === 'HAZARD' || status === 'RESTRICTED') return 'bg-red-600';
+      if (status === 'DEFECT' || status === 'LOST') return 'bg-neutral-900';
+      return 'bg-lab-charcoal';
+    }
+
+    function generateBarcodeSVG(seedStr, width = 96, height = 24) {
+      let bars = '';
+      let x = 2;
+      const weights = [1, 2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 2, 3, 1, 2, 1];
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
+      let idx = 0;
+      while (x < width - 4) {
+        const w = weights[Math.abs(hash + idx) % weights.length];
+        if (idx % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="${height}" fill="#111318" />`;
+        x += w + 1.2;
+        idx++;
+      }
+      return `<svg viewBox="0 0 ${width} ${height}" class="w-full h-full" preserveAspectRatio="none">${bars}</svg>`;
+    }
+
+    function generateVisualPlaceholderSVG(char, isSub = false) {
+      const id = char.id;
+      if (isSub) {
+        return `<svg viewBox="0 0 160 160" class="w-full h-full bg-[#F2F4F8]"><circle cx="80" cy="80" r="46" fill="none" stroke="#1D4ED8" stroke-width="0.8" stroke-dasharray="3 3"/><text x="80" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7" fill="#4A505C">WAVEFORM // ${id}</text></svg>`;
+      }
+      return `<svg viewBox="0 0 300 400" class="w-full h-full bg-[#F4F6F9]"><polygon points="150,72 208,165 150,258 92,165" fill="rgba(29,78,216,0.06)" stroke="#1D4ED8" stroke-width="1"/><text x="16" y="24" font-family="JetBrains Mono, monospace" font-size="8" fill="#8891A0">SPECIMEN // ${id}</text></svg>`;
+    }
+
+    function renderCharacterImageMarkup(char, imgClass = 'w-full h-full object-cover object-top') {
+      if (!char.imageUrl) return `<div class="w-full h-full">${generateVisualPlaceholderSVG(char)}</div>`;
+      const primarySrc = encodePath(char.imageUrl);
+      const fallbackJpg = char.imageUrl.toLowerCase().endsWith('.webp')
+        ? encodePath(char.imageUrl.slice(0, -5) + '.jpg')
+        : '';
+      const fallbackAttr = fallbackJpg
+        ? `if (!this.dataset.triedJpg) { this.dataset.triedJpg = '1'; this.src = '${fallbackJpg}'; return; }`
+        : '';
+      return `
+        <img src="${primarySrc}" alt="${char.nameJp}" class="${imgClass}" onerror="${fallbackAttr} this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <div class="hidden w-full h-full">${generateVisualPlaceholderSVG(char)}</div>
+      `;
+    }
+
+    function renderSubVisualMarkup(char, charIndex) {
+      if (char.subImageWebp || char.subImageJpg) {
+        const webpSrc = char.subImageWebp ? `<source srcset="${encodePath(char.subImageWebp)}" type="image/webp">` : '';
+        const jpgSrc = char.subImageWebp || char.subImageJpg || char.subImageUrl || char.imageUrl;
+        const vidName = char.subVideoSrc || 'LOOP';
+        const clickAttr = char.subVideoSrc ? `onclick="openSoloStory(${charIndex}, 0)" title="押すと ${vidName} をループ再生"` : '';
+        const cursorClass = char.subVideoSrc ? 'cursor-pointer group' : '';
+        return `
+          <button type="button" ${clickAttr} class="w-full h-full block relative ${cursorClass}">
+            <picture class="w-full h-full block">
+              ${webpSrc}
+              <img src="${encodePath(jpgSrc)}" alt="Detail" class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            </picture>
+            <div class="hidden w-full h-full">${generateVisualPlaceholderSVG(char, true)}</div>
+            ${char.subVideoSrc ? `<span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-lab-cobalt/90 text-white font-mono text-[8px] tracking-wider">▶ LOOP</span>` : ''}
+          </button>
+        `;
+      }
+      if (char.subImageUrl) {
+        const subSrc = encodePath(char.subImageUrl);
+        const subFallbackJpg = char.subImageUrl.toLowerCase().endsWith('.webp')
+          ? encodePath(char.subImageUrl.slice(0, -5) + '.jpg')
+          : '';
+        const subFallbackAttr = subFallbackJpg
+          ? `if (!this.dataset.triedJpg) { this.dataset.triedJpg = '1'; this.src = '${subFallbackJpg}'; return; }`
+          : '';
+        return `<img src="${subSrc}" alt="Detail" class="w-full h-full object-cover object-center" onerror="${subFallbackAttr} this.style.display='none'; this.nextElementSibling.style.display='block';"><div class="hidden w-full h-full">${generateVisualPlaceholderSVG(char, true)}</div>`;
+      }
+      return generateVisualPlaceholderSVG(char, true);
+    }
+
+    function renderQuickSelectBars() {
+      const listBar = document.getElementById('quick-select-bar');
+      const dossierBar = document.getElementById('dossier-quick-bar');
+
+      const buildBtn = (char, index, isDossier) => {
+        const label = char.id;
+        const activeStyle = isDossier && index === currentDossierIndex
+          ? 'border-lab-cobalt bg-lab-cobalt text-white'
+          : 'border-lab-border bg-lab-bg text-lab-ink hover:border-lab-cobalt hover:text-lab-cobalt';
+        return `
+          <button
+            type="button"
+            onclick="openDossier(${index})"
+            class="px-2.5 py-1.5 border ${activeStyle} font-mono text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors truncate"
+          >
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${getStatusDotClass(char.status)}"></span>
+            <span class="truncate">${label}</span>
+          </button>
+        `;
+      };
+
+      listBar.innerHTML = CHARACTERS_DATA.map((c, i) => buildBtn(c, i, false)).join('');
+      dossierBar.innerHTML = CHARACTERS_DATA.map((c, i) => buildBtn(c, i, true)).join('');
+    }
+
+    function renderCharacterGrid() {
+      renderQuickSelectBars();
+      const grid = document.getElementById('character-grid');
+      const emptyState = document.getElementById('empty-state');
+      const headerCount = document.getElementById('header-count');
+      const showingLabel = document.getElementById('showing-count-label');
+
+      headerCount.textContent = String(CHARACTERS_DATA.length).padStart(2, '0');
+
+      const filtered = CHARACTERS_DATA.filter(char => {
+        const matchesAffiliation = currentFilter === 'ALL' || char.affiliation === currentFilter;
+        const q = currentSearch.toLowerCase();
+        const matchesSearch = !q ||
+          char.nameJp.toLowerCase().includes(q) ||
+          char.nameEn.toLowerCase().includes(q) ||
+          char.id.toLowerCase().includes(q) ||
+          char.species.toLowerCase().includes(q) ||
+          (char.role && char.role.toLowerCase().includes(q));
+        return matchesAffiliation && matchesSearch;
+      });
+
+      showingLabel.textContent = `DISPLAYING: ${filtered.length} / ${CHARACTERS_DATA.length} RECORDS`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map((char) => {
+        const originalIndex = CHARACTERS_DATA.findIndex(c => c.id === char.id);
+        const visualContent = renderCharacterImageMarkup(
+          char,
+          'w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105'
+        );
+
+        return `
+          <article
+            onclick="openDossier(${originalIndex})"
+            class="record-card group relative bg-white border border-lab-border hover:border-lab-cobalt transition-all duration-300 cursor-pointer flex flex-col justify-between shadow-2xs hover:shadow-md"
+          >
+            <span class="corner-bracket cb-tl border-t-2 border-l-2 top-0 left-0"></span>
+            <span class="corner-bracket cb-tr border-t-2 border-r-2 top-0 right-0"></span>
+            <span class="corner-bracket cb-bl border-b-2 border-l-2 bottom-0 left-0"></span>
+            <span class="corner-bracket cb-br border-b-2 border-r-2 bottom-0 right-0"></span>
+
+            <div class="px-2.5 sm:px-3.5 py-2 border-b border-lab-border flex items-center justify-between bg-lab-bg/60">
+              <span class="font-mono text-[10px] sm:text-[11px] font-medium text-lab-ink tracking-wider group-hover:text-lab-cobalt transition-colors">
+                ${char.id}
+              </span>
+              <div class="flex items-center gap-1 font-mono text-[9px] text-lab-charcoal">
+                <span class="w-1.5 h-1.5 rounded-full ${getStatusDotClass(char.status)}"></span>
+                <span>${char.status}</span>
+              </div>
+            </div>
+
+            <div class="relative aspect-[3/4] w-full overflow-hidden bg-lab-bg border-b border-lab-border">
+              ${visualContent}
+              <div class="card-scanner absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-lab-cobalt/15 to-transparent pointer-events-none opacity-0"></div>
+              <span class="absolute bottom-2 left-2 px-1.5 py-0.5 bg-white/90 backdrop-blur-xs border border-lab-border font-sansJp text-[9px] sm:text-[10px] text-lab-charcoal">
+                ${char.affiliation}
+              </span>
+            </div>
+
+            <div class="p-3 sm:p-4 flex flex-col justify-between flex-1">
+              <div>
+                <p class="font-display text-[10px] sm:text-[11px] tracking-[0.16em] text-lab-cobalt uppercase truncate">
+                  ${char.nameEn}
+                </p>
+                <h3 class="font-serifJp text-sm sm:text-lg text-lab-ink tracking-[0.1em] mt-0.5 group-hover:text-lab-cobalt transition-colors">
+                  ${char.nameJp}
+                </h3>
+                <p class="font-sansJp text-[10px] sm:text-[11px] text-lab-charcoal mt-1 truncate">
+                  ${char.role || char.species}
+                </p>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-lab-border flex items-center justify-between gap-2">
+                <div class="w-16 sm:w-24 h-3.5 sm:h-4 opacity-75">
+                  ${generateBarcodeSVG(char.id + char.nameEn, 96, 16)}
+                </div>
+                <span class="font-mono text-[9px] sm:text-[10px] text-lab-muted group-hover:text-lab-cobalt transition-colors">
+                  OPEN →
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function filterCharacters() {
+      currentSearch = document.getElementById('search-input').value.trim();
+      renderCharacterGrid();
+    }
+
+    function setAffiliationFilter(affiliation) {
+      currentFilter = affiliation;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === affiliation) {
+          btn.classList.add('bg-lab-cobalt', 'text-white', 'border-lab-cobalt'); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          btn.classList.remove('bg-lab-bg', 'text-lab-charcoal', 'border-lab-border');
+        } else {
+          btn.classList.remove('bg-lab-cobalt', 'text-white', 'border-lab-cobalt');
+          btn.classList.add('bg-lab-bg', 'text-lab-charcoal', 'border-lab-border');
+        }
+      });
+      renderCharacterGrid();
+    }
+
+    function resetFilters() {
+      currentFilter = 'ALL';
+      currentSearch = '';
+      document.getElementById('search-input').value = '';
+      setAffiliationFilter('ALL');
+    }
+
+    function renderBlueBulletList(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed || trimmed === '-' || trimmed === '未登録') {
+        return `<span class="text-lab-charcoal">${trimmed || '未登録'}</span>`;
+      }
+      const items = trimmed.split(/\r?\n/).map(l => l.replace(/^[・•\-*]\s*/, '').trim()).filter(Boolean);
+      if (items.length === 0) return `<span class="text-lab-charcoal">未登録</span>`;
+      return `
+        <ul class="space-y-1 text-xs text-lab-charcoal list-disc list-outside pl-4 marker:text-lab-cobalt font-sansJp leading-relaxed">
+          ${items.map(item => `<li>${item}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    function renderSummaryBoxes(summaryText) {
+      const raw = (summaryText || '').trim();
+      if (!raw || raw === '-') {
+        return `<div class="min-h-[52px] flex items-center bg-white border border-[#e2e8f0] px-3.5 py-2 font-sansJp text-xs sm:text-sm text-lab-charcoal">-</div>`;
+      }
+      const blocks = raw.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+      return blocks.map(block => `
+        <div class="min-h-[52px] flex items-center bg-white border border-[#e2e8f0] hover:border-lab-cobalt/50 transition-colors px-3.5 py-2 font-sansJp text-xs sm:text-sm text-lab-charcoal leading-normal whitespace-pre-line">
+          <span>${block}</span>
+        </div>
+      `).join('');
+    }
+
+    function openDossier(index) {
+      currentDossierIndex = index;
+      const char = CHARACTERS_DATA[index];
+      if (!char) return;
+
+      renderQuickSelectBars();
+      document.getElementById('list-view').classList.add('hidden');
+      document.getElementById('dossier-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      document.getElementById('dossier-top-id').textContent = `FILE ${char.id}`;
+      document.getElementById('dossier-file-code').textContent = `ID: ${char.id}`;
+      const badgeEl = document.getElementById('dossier-status-badge');
+      badgeEl.textContent = `● ${char.status}`;
+      badgeEl.classList.remove('text-lab-cobalt', 'text-teal-700', 'text-red-600', 'text-neutral-900');
+      if (char.status === 'SUBJECT') badgeEl.classList.add('text-teal-700');
+      else if (char.status === 'HAZARD') badgeEl.classList.add('text-red-600');
+      else if (char.status === 'DEFECT') badgeEl.classList.add('text-neutral-900');
+      else badgeEl.classList.add('text-lab-cobalt');
+      document.getElementById('dossier-stamp').textContent = char.status === 'LOST' ? 'LOST RECORD' : (char.status === 'RESTRICTED' ? 'RESTRICTED' : 'VERIFIED');
+
+      document.getElementById('dossier-main-visual').innerHTML = renderCharacterImageMarkup(char, 'w-full h-full object-cover object-top');
+      document.getElementById('dossier-sub-visual').innerHTML = renderSubVisualMarkup(char, index);
+
+      document.getElementById('dossier-photo-caption').textContent = `FIG.01 - ${char.nameEn}`;
+      document.getElementById('dossier-photo-date').textContent = `RECORDED: ${char.recordedDate || '2026.12.19'}`;
+      document.getElementById('dossier-barcode').innerHTML = generateBarcodeSVG(char.id + char.recordedDate, 100, 24);
+
+      const memoBox = document.getElementById('dossier-memo-box');
+      const memoText = (char.memo || '').trim();
+      if (memoText) {
+        memoBox.classList.remove('hidden');
+        document.getElementById('dossier-memo-text').textContent = memoText;
+      } else {
+        memoBox.classList.add('hidden');
+      }
+
+      const extraPinBox = document.getElementById('dossier-extra-pin-box');
+      const extraPinVisual = document.getElementById('dossier-extra-pin-visual');
+      const extraPinCaption = document.getElementById('dossier-extra-pin-caption');
+      if (extraPinBox && extraPinVisual) {
+        if (char.extraPinnedImage) {
+          extraPinBox.classList.remove('hidden');
+          extraPinVisual.innerHTML = `<img src="${encodePath(char.extraPinnedImage)}" alt="Extra Pin" class="w-full h-full object-cover object-center" onerror="this.style.display='none';">`;
+          if (extraPinCaption) extraPinCaption.textContent = char.extraPinnedCaption || 'FIG.03 // PINNED';
+        } else {
+          extraPinBox.classList.add('hidden');
+          extraPinVisual.innerHTML = '';
+        }
+      }
+      document.getElementById('dossier-tags').innerHTML = (char.tags || [char.affiliation, char.species]).map(tag => `
+        <span class="px-2.5 py-1 bg-white border border-lab-borderDark font-sansJp text-[11px] text-lab-charcoal shadow-2xs"># ${tag}</span>
+      `).join('');
+
+      document.getElementById('dossier-en-name').textContent = char.nameEn;
+      document.getElementById('dossier-role-badge').textContent = char.role || char.affiliation;
+      document.getElementById('dossier-jp-name').textContent = char.nameJp;
+      document.getElementById('dossier-catchphrase').textContent = char.catchphrase || '「記憶は静かに保管されている。」';
+      document.getElementById('spec-age').textContent = char.age || '-';
+      document.getElementById('spec-gender').textContent = char.gender || '-';
+      document.getElementById('spec-height').textContent = char.height || '-';
+      document.getElementById('spec-species').textContent = char.species || '-';
+      document.getElementById('spec-personality').textContent = char.personality || '-';
+      document.getElementById('spec-likes').innerHTML = renderBlueBulletList(char.likes);
+      document.getElementById('spec-dislikes').innerHTML = renderBlueBulletList(char.dislikes);
+      document.getElementById('spec-summary').innerHTML = renderSummaryBoxes(char.summary);
+
+      renderAdditionalRecords(char);
+    }
+
+    function renderAdditionalRecords(char) {
+      const tabsEl = document.getElementById('additional-tabs');
+      const records = char.additionalRecords || [];
+
+      const totalCardCount = records.reduce((sum, rec) => sum + (Array.isArray(rec.subCards) && rec.subCards.length ? rec.subCards.length : 1), 0);
+
+      tabsEl.innerHTML = `
+        <button onclick="selectAdditionalTab('ALL')" data-addtab="ALL" class="add-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 border border-lab-cobalt bg-lab-cobalt text-white transition-colors">
+          ALL SECTIONS (${totalCardCount})
+        </button>
+        ${records.map(rec => `
+          <button onclick="selectAdditionalTab('${rec.key}')" data-addtab="${rec.key}" class="add-tab-btn shrink-0 whitespace-nowrap px-3 py-1.5 border border-lab-border bg-lab-bg text-lab-charcoal hover:border-lab-cobalt transition-colors">
+            ${rec.key.replace(/_/g, ' ')}
+          </button>
+        `).join('')}
+      `;
+
+      renderAdditionalBlocks(records, 'ALL');
+    }
+
+    function selectAdditionalTab(key) {
+      const char = CHARACTERS_DATA[currentDossierIndex];
+      document.querySelectorAll('.add-tab-btn').forEach(btn => {
+        if (btn.dataset.addtab === key) {
+          btn.classList.add('bg-lab-cobalt', 'text-white', 'border-lab-cobalt'); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          btn.classList.remove('bg-lab-bg', 'text-lab-charcoal', 'border-lab-border');
+        } else {
+          btn.classList.remove('bg-lab-cobalt', 'text-white', 'border-lab-cobalt');
+          btn.classList.add('bg-lab-bg', 'text-lab-charcoal', 'border-lab-border');
+        }
+      });
+      renderAdditionalBlocks(char.additionalRecords || [], key);
+    }
+
+    function buildSingleAdditionalCardHtml(card, idx) {
+      const btnId = `copy-btn-${card.sectionKey}-${idx}`;
+      const encoded = card.isPrompt ? encodeURIComponent(card.value) : '';
+      const headerRight = card.isPrompt
+        ? `<div class="flex items-center gap-2.5 shrink-0">
+             <button id="${btnId}" type="button" onclick="copyPromptText('${encoded}', '${btnId}')" class="px-2.5 py-0.5 font-mono text-[10px] border border-lab-cobalt text-lab-cobalt bg-white hover:bg-lab-cobalt hover:text-white transition-colors">
+               <span>COPY</span>
+             </button>
+             <span class="font-mono text-[9px] text-lab-muted tracking-wider">DOC_REF</span>
+           </div>`
+        : `<span class="font-mono text-[9px] text-lab-muted tracking-wider shrink-0">DOC_REF</span>`;
+
+      const isPersonalityCard = card.sectionKey === 'PERSONALITY' && /PERSONALITY/i.test(card.title || '');
+      const isRoutineOrEveryday = card.sectionKey === 'PRIVATE_LIFE' && /(DAILY ROUTINE|日課|EVERYDAY LIFE|日常)/i.test(card.title || '');
+      const cardExtraClass = isRoutineOrEveryday ? 'routine-everyday-card' : '';
+      const scrollBoxClass = isPersonalityCard ? 'max-h-[340px] overflow-y-auto pr-2' : '';
+
+      let bodyHtml = '';
+      if (card.isRelationship && Array.isArray(card.conversations)) {
+        bodyHtml = `
+          <div class="space-y-3 ${isRoutineOrEveryday ? 'routine-everyday-scroll' : ''}">
+            ${card.conversations.map((conv, cIdx) => {
+              const target = getCharacterById(conv.targetId);
+              const label = target ? (target.id === 'No.004' ? `${target.id} ${target.nameJp}` : `${target.id} ${target.shortName}`) : conv.targetId;
+              const episodes = getConversationEpisodes(conv);
+              return `
+                <div class="border border-lab-border bg-lab-bg/60 p-3">
+                  <div class="font-mono text-[11px] text-lab-ink font-medium mb-2 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 bg-lab-cobalt"></span>
+                    <span>${label}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${episodes.map((ep, eIdx) => `
+                      <button
+                        type="button"
+                        onclick="openRelationshipStory(${currentDossierIndex}, ${cIdx}, ${eIdx})"
+                        class="px-3 py-1.5 border border-lab-borderDark bg-white hover:border-lab-cobalt hover:bg-lab-cobaltTint text-lab-ink hover:text-lab-cobalt font-mono text-xs flex items-center gap-1.5 transition-colors"
+                      >
+                        <span class="text-lab-cobalt">▶</span>
+                        <span>${ep.code || `EP.${String(eIdx + 1).padStart(2, '0')}`}</span>
+                        ${ep.title ? `<span class="font-sansJp text-[11px] text-lab-charcoal">${ep.title}</span>` : ''}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (card.subItems && card.subItems.length > 0) {
+        bodyHtml = `<div class="space-y-3 text-xs text-lab-charcoal ${scrollBoxClass}">${card.subItems.map(item => `
+          <div class="flex flex-col gap-1.5 py-2.5 border-b border-lab-border/50 last:border-b-0">
+            <span class="font-mono text-[11px] font-medium text-lab-cobalt">${item.label}</span>
+            <span class="font-sansJp text-xs leading-relaxed text-lab-charcoal pl-3 whitespace-pre-line">${item.value}</span>
+          </div>
+        `).join('')}</div>`;
+      } else if (card.bulletItems && card.bulletItems.length > 0) {
+        bodyHtml = `<ul class="space-y-2 text-xs sm:text-sm text-lab-charcoal list-disc list-outside pl-5 marker:text-lab-cobalt font-sansJp leading-relaxed">${card.bulletItems.map(item => `<li class="pl-0.5">${item}</li>`).join('')}</ul>`;
+      } else if (card.isPrompt) {
+        bodyHtml = `<p class="font-mono text-xs leading-relaxed text-lab-charcoal select-all break-words whitespace-pre-line">${card.value}</p>`;
+      } else {
+        bodyHtml = `<p class="font-sansJp text-xs sm:text-sm leading-7 text-lab-charcoal whitespace-pre-line ${scrollBoxClass}">${card.value}</p>`;
+      }
+
+      return `
+        <article class="bg-white border border-[#e2e8f0] hover:border-lab-cobalt/50 transition-colors p-5 sm:p-6 flex flex-col justify-between ${cardExtraClass}">
+          <div>
+            <div class="flex items-center justify-between gap-3 pb-3 mb-3.5 border-b border-[#e2e8f0]">
+              <h4 class="font-mono text-xs sm:text-[13px] font-medium text-[#1d4ed8] tracking-wide">${card.title}</h4>
+              ${headerRight}
+            </div>
+            ${bodyHtml}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAdditionalBlocks(records, filterKey) {
+      const contentEl = document.getElementById('additional-content');
+      const targetRecords = filterKey === 'ALL' ? records : records.filter(r => r.key === filterKey);
+      const grouped = targetRecords.map(rec => ({
+        sectionKey: rec.key,
+        cards: Array.isArray(rec.subCards) && rec.subCards.length
+          ? rec.subCards.map((sc, sIdx) => ({
+              sectionKey: rec.key,
+              cardIndex: sIdx,
+              title: sc.code,
+              value: sc.value || '',
+              isPrompt: !!sc.isPrompt,
+              isRelationship: !!sc.isRelationship,
+              conversations: sc.conversations || null,
+              subItems: sc.subItems || null,
+              bulletItems: sc.bulletItems || null
+            }))
+          : [{ sectionKey: rec.key, cardIndex: 0, title: rec.label, value: rec.content || '', isPrompt: false, isRelationship: false, conversations: null, subItems: null, bulletItems: null }]
+      }));
+
+      if (filterKey === 'ALL') {
+        let runningIdx = 0;
+        contentEl.innerHTML = `<div class="space-y-4">${grouped.map(g => `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${g.cards.map(c => buildSingleAdditionalCardHtml(c, runningIdx++)).join('')}</div>`).join('')}</div>`;
+        return;
+      }
+      const flatCards = grouped.flatMap(g => g.cards);
+      contentEl.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${flatCards.map((c, i) => buildSingleAdditionalCardHtml(c, i)).join('')}</div>`;
+    }
+
+    function navigateDossier(direction) {
+      const total = CHARACTERS_DATA.length;
+      if (!total) return;
+      openDossier((currentDossierIndex + direction + total) % total);
+    }
+
+    function closeDossier() {
+      document.getElementById('dossier-view').classList.add('hidden');
+      document.getElementById('list-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function returnToList() {
+      closeDossier();
+    }
+
+
+    // === BGM LOOP & AUTO-UNLOCK CONTROLLER ===
+    const BGM_VOLUME_NORMAL = 0.24;
+    const BGM_VOLUME_DUCKED = 0.14;
+    let bgmEnabled = true;
+    let bgmDuckTimer = null;
+
+    function syncBgmButtonUi(isPlaying) {
+      const btn = document.getElementById('bgm-toggle-btn');
+      const icon = document.getElementById('bgm-icon');
+      const dot = document.getElementById('bgm-dot');
+      if (!btn || !icon) return;
+      if (isPlaying && bgmEnabled) {
+        btn.style.backgroundColor = '#1D4ED8';
+        btn.style.borderColor = '#1D4ED8';
+        btn.style.color = '#FFFFFF';
+        btn.classList.remove('bg-white/95', 'border-lab-borderDark', 'text-lab-cobalt', 'text-lab-charcoal', 'bg-lab-cobaltTint');
+        if (dot) dot.classList.remove('hidden');
+      } else {
+        btn.style.backgroundColor = '#FFFFFF';
+        btn.style.borderColor = '#B8C2D1';
+        btn.style.color = '#1D4ED8';
+        btn.classList.remove('bg-lab-cobaltTint', 'text-white');
+        btn.classList.add('bg-white/95', 'border-lab-borderDark', 'text-lab-cobalt');
+        if (dot) dot.classList.add('hidden');
+      }
+    }
+
+    function getBgmEl() {
+      return document.getElementById('bgm-audio');
+    }
+
+    function playBgmIfEnabled() {
+      const audio = getBgmEl();
+      if (!audio || !bgmEnabled) return;
+      audio.loop = true;
+      if (!audio.volume || audio.volume > BGM_VOLUME_NORMAL) {
+        audio.volume = BGM_VOLUME_NORMAL;
+      }
+      audio.play().then(() => {
+        syncBgmButtonUi(true);
+      }).catch(() => {
+        syncBgmButtonUi(false);
+      });
+    }
+
+    function toggleBgm() {
+      const audio = getBgmEl();
+      if (!audio) return;
+      bgmEnabled = !bgmEnabled;
+      audio.loop = true;
+      if (bgmEnabled) {
+        audio.muted = false;
+        audio.volume = BGM_VOLUME_NORMAL;
+        audio.play().then(() => {
+          bgmUnlocked = true;
+          syncBgmButtonUi(true);
+        }).catch(() => syncBgmButtonUi(false));
+      } else {
+        audio.pause();
+        syncBgmButtonUi(false);
+      }
+    }
+
+    function duckBgmForSfx() {
+      const audio = getBgmEl();
+      if (!audio || !bgmEnabled || audio.paused) return;
+      audio.volume = BGM_VOLUME_DUCKED;
+      if (bgmDuckTimer) clearTimeout(bgmDuckTimer);
+      bgmDuckTimer = setTimeout(() => {
+        if (audio && bgmEnabled) audio.volume = BGM_VOLUME_NORMAL;
+      }, 220);
+    }
+
+    let bgmUnlocked = false;
+    function unlockBgmOnGesture() {
+      if (!bgmEnabled) return;
+      const audio = getBgmEl();
+      if (audio && audio.paused) {
+        audio.muted = false;
+        audio.loop = true;
+        audio.volume = BGM_VOLUME_NORMAL;
+        audio.play().then(() => {
+          bgmUnlocked = true;
+          syncBgmButtonUi(true);
+        }).catch(() => {
+          syncBgmButtonUi(false);
+        });
+      } else if (audio && !audio.paused) {
+        bgmUnlocked = true;
+        syncBgmButtonUi(true);
+      }
+    }
+
+    ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'click'].forEach((ev) => {
+      document.addEventListener(ev, unlockBgmOnGesture, { passive: true, capture: true });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.scrollTo(0, 0);
+      renderCharacterGrid();
+      startLoadingSequence();
+      const audio = getBgmEl();
+      if (audio) {
+        audio.loop = true;
+        audio.volume = BGM_VOLUME_NORMAL;
+        audio.addEventListener('play', () => syncBgmButtonUi(true));
+        audio.addEventListener('pause', () => syncBgmButtonUi(false));
+        playBgmIfEnabled();
+        setTimeout(() => {
+          if (bgmEnabled && audio.paused) playBgmIfEnabled();
+        }, 500);
+      }
+    });
+    window.addEventListener('pageshow', () => {
+      window.scrollTo(0, 0);
+    });
+  </script>
+</body>
+</html>
