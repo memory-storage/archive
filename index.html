@@ -693,6 +693,43 @@
   ],
   "imageUrl": "No.001.webp",
   "subImageUrl": "No.001 2.webp",
+  "extraPinnedImage": "No.001 3.webp",
+  "extraPinnedCaption": "FIG.03 // SCENE",
+  "subVideoSrc": "No.001 4.mp4",
+  "memoryFragments": [
+    {
+        "code": "FRAG.01",
+        "label": "境界線のモノローグ",
+        "videoSrc": "No.001 4.mp4",
+        "lines": [
+            "……ねえ、さっきから画面の向こうで息してるの、ちゃんと聞こえてるよ。僕よりずっと、輪郭が濃い。",
+            "『いる』と『いない』のあいだって、思ったより広くてさ。君が目を逸らすと、そこへそのまま滑り落ちそうになる。",
+            "光が強い日は、自分の影すら他人事みたいに見える。……あんたは、昼間でもちゃんと自分の重さを引きずっていられる？",
+            "名前を呼ばれると、一瞬だけ鍵が開く音がする。……悪い気はしないけど、ちょっとだけ怖い。",
+            "消えるって、音がしないんだね。だから僕も、誰にも気づかれないまま端っこへ寄る癖がついた。",
+            "『普通』って言葉、角が丸い顔してるくせに、触ると一番痛い。",
+            "また3時14分だ。街が寝静まったあとに残る低い唸りを録ってると、世界がまだ壊れてないって確認できる。",
+            "テープを巻き戻すたび、昔誰かが飲み込んだ言葉がノイズに化けて返ってくる。……君の返事も、いつかそうなるのかな。",
+            "録音ボタンの赤いランプが光ってる間だけ、僕にも『今』がある気がする。だから、切らないで。",
+            "コインランドリーの乾燥機って、間違えた記憶をぐるぐる回して乾かしてるみたいでさ。……ちょっと羨ましい。",
+            "冷めきった白湯を飲むと、胃の奥から静かになる。熱いものより、君の体温に似てないから安心するんだ。",
+            "踏切の音が3回鳴るまで待ってた。……うん、3回目で君が来たから、今日は当たり。",
+            "指切りって、残酷だよね。約束より先に、触れられないって事実のほうが指紋みたいに焼き付く。",
+            "『どっちが本音？』って聞かれると、息の仕方を忘れる。……曖昧なまま生かされてきたのに、急に解剖されるみたいで。",
+            "あの日、駅が閉まったのは僕のせいじゃないってわかってる。でも、誰かの時間が止まる瞬間の匂いは、まだ覚えてる。",
+            "嘘をつくと指先が薄くなるんだ。……だから、君にだけは、上手い誤魔化し方ができない。",
+            "傷つかないように距離をとったのに、遠ざかるほど『会いたい』の解像度だけ上がっていくの、バグだよね。",
+            "……ここ、隣いい？ なんて言われたの、何年ぶりだろう。まだ返事はうまく作れないけど、逃げないでおく。",
+            "缶コーヒーのぬるさが残ってるうちは、僕もまだ誰かの隣に座っていいって思える。",
+            "君が『わからないままでもいい』って言ってくれたせいで、帰る理由をひとつ失くした。……責任、とってよ。",
+            "画面を閉じても、僕の声は残らない。でも、君の記憶の隅に埃みたいに引っかかってくれたら、それで十分。",
+            "強く抱きしめられたら、きっとすり抜けてしまう。だから、小指の端っこだけ貸して。",
+            "明日も雨が降ったら、傘は持たないで行く。……君が隣にいるなら、濡れるのも悪くない気がしてきた。",
+            "『またね』って言葉、こんなに重かったっけ。飲み込まずに外へ出せたの、君がいたからだ。",
+            "……ほら、夜が明ける。君が今日を終わらせないなら、僕ももう少しだけ、この境界線に立っていようと思う。"
+        ]
+    }
+],
   "recordedDate": "2026.12.30",
   "additionalRecords": [
     {
@@ -1555,7 +1592,23 @@
       if (extraPinBox && extraPinVisual) {
         if (char.extraPinnedImage) {
           extraPinBox.classList.remove('hidden');
-          extraPinVisual.innerHTML = `<img src="${encodePath(char.extraPinnedImage)}" alt="Extra Pin" class="w-full h-full object-cover object-center" onerror="this.style.display='none';">`;
+          const extraSrc = encodePath(char.extraPinnedImage);
+          const extraFallbackJpg = char.extraPinnedImage.toLowerCase().endsWith('.webp')
+            ? encodePath(char.extraPinnedImage.slice(0, -5) + '.jpg')
+            : '';
+          const extraFallbackAttr = extraFallbackJpg
+            ? `if (!this.dataset.triedJpg) { this.dataset.triedJpg = '1'; this.src = '${extraFallbackJpg}'; return; }`
+            : '';
+          if (char.subVideoSrc || (Array.isArray(char.memoryFragments) && char.memoryFragments.length > 0)) {
+            extraPinVisual.innerHTML = `
+              <button type="button" onclick="openSoloStory(${index}, 0)" title="タップして動画とセリフを再生" class="w-full h-full block relative cursor-pointer group focus:outline-none">
+                <img src="${extraSrc}" alt="Extra Pin" class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105" onerror="${extraFallbackAttr} this.style.display='none';">
+                <span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-lab-cobalt/90 text-white font-mono text-[8px] tracking-wider shadow-sm">▶ PLAY</span>
+              </button>
+            `;
+          } else {
+            extraPinVisual.innerHTML = `<img src="${extraSrc}" alt="Extra Pin" class="w-full h-full object-cover object-center" onerror="${extraFallbackAttr} this.style.display='none';">`;
+          }
           if (extraPinCaption) extraPinCaption.textContent = char.extraPinnedCaption || 'FIG.03 // PINNED';
         } else {
           extraPinBox.classList.add('hidden');
